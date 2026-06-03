@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Batalla Naval</title>
+    <style>
+        :root {
+            --primary: #103f5f;
+            --secondary: #1f789f;
+            --accent: #2c9ab7;
+            --ship: #35596a;
+            --background: #eef4f8;
+            --surface: #ffffff;
+            --surface-soft: #f8fbfd;
+            --border: #d9e4ea;
+            --text: #10202b;
+            --text-muted: #5b7280;
+            --hit: #d93535;
+            --miss: #6fb4d2;
+            --preview: #cfe8f5;
+            --shadow: 0 10px 30px rgba(16, 63, 95, .08), 0 2px 8px rgba(16, 63, 95, .04);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            min-height: 100%;
+        }
+
+        body {
+            min-height: 100vh;
+            background: var(--background);
+            color: var(--text);
+            font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            line-height: 1.5;
+        }
+
+        button,
+        input {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+            button:disabled {
+                cursor: not-allowed;
+                opacity: .62;
+            }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .page-shell {
+            width: min(1400px, 92vw);
+            margin: 0 auto;
+        }
+
+        .login-screen {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 2rem;
+        }
+
+        .login-card {
+            width: min(100%, 460px);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 3rem;
+            box-shadow: var(--shadow);
+        }
+
+            .login-card header {
+                text-align: center;
+                margin-bottom: 2rem;
+            }
+
+            .login-card h1 {
+                color: var(--primary);
+                font-size: clamp(2rem, 5vw, 2.45rem);
+                line-height: 1.1;
+                margin-bottom: .5rem;
+            }
+
+            .login-card p,
+            .eyebrow,
+            .muted {
+                color: var(--text-muted);
+            }
+
+        .player-form {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .field {
+            display: grid;
+            gap: .65rem;
+        }
+
+        label {
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        input {
+            width: 100%;
+            height: 56px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--surface);
+            color: var(--text);
+            padding: 0 1rem;
+            outline: none;
+        }
+
+            input:focus {
+                border-color: var(--secondary);
+                box-shadow: 0 0 0 3px rgba(31, 120, 159, .16);
+            }
+
+        .btn {
+            min-height: 52px;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            padding: 0 1.2rem;
+            font-weight: 800;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+
+            .btn-primary:hover:not(:disabled) {
+                background: #0d334d;
+            }
+
+        .btn-secondary {
+            background: var(--surface);
+            border-color: var(--border);
+            color: var(--secondary);
+        }
+
+            .btn-secondary:hover:not(:disabled) {
+                border-color: var(--secondary);
+            }
+
+        .game-screen {
+            padding: 2rem 0 3rem;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 1.25rem 1.5rem;
+            box-shadow: var(--shadow);
+        }
+
+        .brand h1 {
+            color: var(--primary);
+            font-size: clamp(1.55rem, 3vw, 2rem);
+            line-height: 1.1;
+            margin-bottom: .25rem;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) minmax(220px, .8fr);
+            gap: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+            .card > header {
+                border-bottom: 1px solid var(--border);
+                padding: 1rem 1.25rem;
+            }
+
+            .card h2 {
+                color: var(--primary);
+                font-size: 1.05rem;
+            }
+
+        .card-body {
+            padding: 1.25rem;
+        }
+
+        .status-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem;
+            list-style: none;
+        }
+
+            .status-list li {
+                min-height: 76px;
+                background: var(--surface-soft);
+                border: 1px solid var(--border);
+                border-radius: 14px;
+                padding: 1rem;
+            }
+
+            .status-list span {
+                display: block;
+                color: var(--text-muted);
+                font-size: .85rem;
+                margin-bottom: .35rem;
+            }
+
+            .status-list strong {
+                display: block;
+                color: var(--primary);
+                font-size: 1rem;
+            }
+
+        .timer-card .card-body {
+            min-height: 118px;
+            display: grid;
+            place-items: center;
+        }
+
+        .timer-value {
+            color: var(--secondary);
+            font-size: clamp(1.75rem, 3vw, 2.35rem);
+            font-weight: 900;
+            letter-spacing: 0;
+        }
+
+        .setup-card {
+            margin-bottom: 1.5rem;
+        }
+
+        .setup-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 1.25rem;
+            align-items: end;
+            border: 0;
+        }
+
+            .setup-layout legend {
+                grid-column: 1 / -1;
+                padding: 0;
+            }
+
+        .ship-token-list {
+            min-height: 52px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: .75rem;
+            align-items: center;
+        }
+
+        .ship-token {
+            display: inline-flex;
+            align-items: center;
+            min-height: 42px;
+            border-radius: 12px;
+            background: var(--ship);
+            color: #fff;
+            font-weight: 800;
+            padding: .5rem .85rem;
+            box-shadow: 0 8px 18px rgba(53, 89, 106, .16);
+            cursor: grab;
+            user-select: none;
+        }
+
+            .ship-token.used {
+                background: #a8bac3;
+                cursor: not-allowed;
+                box-shadow: none;
+            }
+
+        .setup-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: .75rem;
+            list-style: none;
+        }
+
+        .boards {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1.5rem;
+            align-items: start;
+        }
+
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            gap: 8px;
+            width: 100%;
+            max-width: 430px;
+            aspect-ratio: 1;
+            margin: 0 auto;
+        }
+
+        .cell {
+            display: grid;
+            place-items: center;
+            aspect-ratio: 1;
+            min-width: 0;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--surface);
+            color: #fff;
+            font-weight: 900;
+            user-select: none;
+            transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+        }
+
+        .placing .cell:not(.disabled),
+        .enemy .cell:not(.disabled) {
+            cursor: pointer;
+        }
+
+            .placing .cell:not(.disabled):hover,
+            .enemy .cell:not(.disabled):hover {
+                border-color: var(--secondary);
+                box-shadow: 0 0 0 3px rgba(31, 120, 159, .16);
+                transform: translateY(-1px);
+            }
+
+        .cell.disabled {
+            cursor: not-allowed;
+            opacity: .68;
+        }
+
+        .cell.ship {
+            background: var(--ship);
+            border-color: var(--ship);
+        }
+
+        .cell.hit {
+            background: var(--hit);
+            border-color: var(--hit);
+        }
+
+        .cell.miss {
+            background: var(--miss);
+            border-color: var(--miss);
+        }
+
+        .cell.preview {
+            background: var(--preview);
+            border-color: var(--preview);
+            color: var(--primary);
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .85rem 1rem;
+            margin-top: 1.25rem;
+            color: var(--text-muted);
+            font-size: .92rem;
+            list-style: none;
+        }
+
+            .legend li {
+                display: inline-flex;
+                align-items: center;
+                gap: .55rem;
+            }
+
+        .legend-swatch {
+            width: 18px;
+            height: 18px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--surface);
+        }
+
+            .legend-swatch.ship {
+                background: var(--ship);
+                border-color: var(--ship);
+            }
+
+            .legend-swatch.hit {
+                background: var(--hit);
+                border-color: var(--hit);
+            }
+
+            .legend-swatch.miss {
+                background: var(--miss);
+                border-color: var(--miss);
+            }
+
+            .legend-swatch.preview {
+                background: var(--preview);
+                border-color: var(--preview);
+            }
+
+        @media (max-width: 1100px) {
+            .boards,
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+
+            .setup-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .setup-actions {
+                justify-content: flex-start;
+            }
+        }
+
+        @media (max-width: 760px) {
+            .login-card {
+                padding: 2rem;
+            }
+
+            .topbar {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .status-list {
+                grid-template-columns: 1fr;
+            }
+
+            .setup-actions {
+                display: grid;
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <section id="pantallaLogin" class="login-screen" aria-labelledby="loginTitulo">
+        <article class="login-card">
+            <header>
+                <p class="eyebrow">Long Polling HTTP</p>
+                <h1 id="loginTitulo">Batalla Naval</h1>
+                <p>Conectate y prepara tu flota para la batalla.</p>
+            </header>
+
+            <form class="player-form" onsubmit="return false;">
+                <p class="field">
+                    <label for="nombreInput">Nombre del jugador</label>
+                    <input id="nombreInput" type="text" placeholder="Ingresa tu nombre" maxlength="20" autocomplete="off">
+                </p>
+                <button id="btnConectar" class="btn btn-primary" type="button">Conectar y jugar</button>
+            </form>
+        </article>
+    </section>
+
+    <main id="pantallaJuego" class="game-screen hidden">
+        <section class="page-shell" aria-label="Partida de Batalla Naval">
+            <header class="topbar">
+                <section class="brand" aria-label="Datos de la aplicacion">
+                    <h1>Batalla Naval</h1>
+                    <p class="muted">Partida multijugador estrategica</p>
+                </section>
+                <button id="btnReiniciar" class="btn btn-secondary" type="button">Cambiar jugador</button>
+            </header>
+
+            <section class="dashboard" aria-label="Estado de la partida">
+                <article class="card">
+                    <header>
+                        <h2>Informacion de la sala</h2>
+                    </header>
+                    <section class="card-body">
+                        <ul class="status-list">
+                            <li>
+                                <span>Sala</span>
+                                <strong id="infoSala">Conectando...</strong>
+                            </li>
+                            <li>
+                                <span>Estado</span>
+                                <strong id="estado">Esperando oponente...</strong>
+                            </li>
+                        </ul>
+                    </section>
+                </article>
+
+                <aside class="card timer-card" aria-label="Temporizador de preparacion">
+                    <header>
+                        <h2>Temporizador</h2>
+                    </header>
+                    <section class="card-body">
+                        <output id="contador" class="timer-value">--</output>
+                    </section>
+                </aside>
+            </section>
+
+            <section id="zonaColocacion" class="card setup-card hidden" aria-labelledby="setupTitulo">
+                <header>
+                    <h2 id="setupTitulo">Coloca tus barcos</h2>
+                </header>
+                <fieldset class="card-body setup-layout">
+                    <legend class="muted">Arrastra cada barco a tu tablero y confirma tu flota.</legend>
+                    <section>
+                        <p class="muted">Barcos disponibles</p>
+                        <output id="barcosDisponibles" class="ship-token-list" aria-live="polite"></output>
+                    </section>
+                    <menu class="setup-actions" aria-label="Acciones de colocacion">
+                        <button id="btnRotar" class="btn btn-secondary" type="button">Rotar: horizontal</button>
+                        <button id="btnLimpiar" class="btn btn-secondary" type="button">Limpiar</button>
+                        <button id="btnConfirmar" class="btn btn-primary" type="button">Confirmar barcos</button>
+                    </menu>
+                </fieldset>
+            </section>
+
+            <section class="boards" aria-label="Tableros de juego">
+                <article class="card">
+                    <header>
+                        <h2>Tu tablero</h2>
+                    </header>
+                    <section class="card-body">
+                        <section id="miTablero" class="board-grid" aria-label="Tu tablero de barcos"></section>
+                        <ul class="legend" aria-label="Leyenda de tu tablero">
+                            <li><span class="legend-swatch ship"></span>B = Barco</li>
+                            <li><span class="legend-swatch hit"></span>X = Impacto</li>
+                            <li><span class="legend-swatch miss"></span>O = Agua</li>
+                            <li><span class="legend-swatch preview"></span>Previsualizacion</li>
+                        </ul>
+                    </section>
+                </article>
+
+                <article class="card">
+                    <header>
+                        <h2>Disparos al oponente</h2>
+                    </header>
+                    <section class="card-body">
+                        <section id="tableroEnemigo" class="board-grid enemy" aria-label="Tablero de disparos al oponente"></section>
+                        <ul class="legend" aria-label="Leyenda del tablero enemigo">
+                            <li><span class="legend-swatch hit"></span>X = Impacto</li>
+                            <li><span class="legend-swatch miss"></span>O = Agua</li>
+                            <li><span class="legend-swatch preview"></span>Casilla disponible</li>
+                        </ul>
+                    </section>
+                </article>
+            </section>
+        </section>
+    </main>
+    <script>
+        const pantallaLogin = document.getElementById('pantallaLogin');
+        const pantallaJuego = document.getElementById('pantallaJuego');
+        const btnConectar = document.getElementById('btnConectar');
+        const btnReiniciar = document.getElementById('btnReiniciar');
+        const btnRotar = document.getElementById('btnRotar');
+        const btnLimpiar = document.getElementById('btnLimpiar');
+        const btnConfirmar = document.getElementById('btnConfirmar');
+        const infoSala = document.getElementById('infoSala');
+        const estadoDiv = document.getElementById('estado');
+        const contadorDiv = document.getElementById('contador');
+        const zonaColocacion = document.getElementById('zonaColocacion');
+        const barcosDisponibles = document.getElementById('barcosDisponibles');
+        const miTablero = document.getElementById('miTablero');
+        const tableroEnemigo = document.getElementById('tableroEnemigo');
+
+        let ultimaVersion = 0;
+        let esperando = false;
+        let horizontal = true;
+        let tamañosBarcos = [];
+        let barcosLocales = [];
+        let faseActual = 'Esperando';
+        let misBarcosColocados = false;
+        let segundosRestantes = 0;
+        let reloj = null;
+
+        const sonidoAgua = new Audio('Sounds/agua.wav');
+        const sonidoDisparo = new Audio('Sounds/Disparo.wav');
+        const sonidoTurno = new Audio('Sounds/Turno.wav');
+        const sonidoVictoria = new Audio('Sounds/Victoria.wav');
+
+
+        let ultimoTurno = null;
+        let juegoTerminadoAnterior = false;
+
+        function reproducirSonido(sonido) {
+            sonido.currentTime = 0;
+            sonido.play().catch(() => { });
+        }
+
+        function crearTableros() {
+            miTablero.innerHTML = '';
+            tableroEnemigo.innerHTML = '';
+
+            for (let i = 0; i < 64; i++) {
+                const propia = document.createElement('div');
+                propia.className = 'cell disabled';
+                propia.dataset.position = i;
+                propia.addEventListener('dragover', permitirArrastre);
+                propia.addEventListener('drop', soltarBarco);
+                miTablero.appendChild(propia);
+
+                const enemiga = document.createElement('div');
+                enemiga.className = 'cell disabled';
+                enemiga.dataset.position = i;
+                tableroEnemigo.appendChild(enemiga);
+            }
+        }
+
+        function crearIdUsuario() {
+            return 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+        }
+
+        btnConectar.addEventListener('click', async () => {
+            const nombre = document.getElementById('nombreInput').value.trim();
+            if (!nombre) {
+                alert('Escribe tu nombre');
+                return;
+            }
+
+            localStorage.setItem('nombreBatalla', nombre);
+            let id = localStorage.getItem('IdUsuarioBatalla');
+            if (!id) {
+                id = crearIdUsuario();
+                localStorage.setItem('IdUsuarioBatalla', id);
+            }
+
+            pantallaLogin.classList.add('hidden');
+            pantallaJuego.classList.remove('hidden');
+            infoSala.innerText = 'Hola ' + nombre;
+            estadoDiv.innerText = 'Buscando oponente...';
+            crearTableros();
+            await solicitarSala();
+        });
+
+        async function solicitarSala() {
+            const body = {
+                Nombre: localStorage.getItem('nombreBatalla'),
+                Id: localStorage.getItem('IdUsuarioBatalla')
+            };
+
+            const response = await fetch('/batalla/registrar', {
+                method: 'POST',
+                body: JSON.stringify(body),
+                headers: { 'content-type': 'application/json' }
+            });
+
+            if (response.ok) {
+                await dibujarTableros(response);
+            } else {
+                estadoDiv.innerText = 'No fue posible entrar a una partida';
+            }
+        }
+
+        async function dibujarTableros(response) {
+            const tablero = await response.json();
+            const id = localStorage.getItem('IdUsuarioBatalla');
+
+            if (tablero.Terminado && !juegoTerminadoAnterior) {
+                reproducirSonido(sonidoVictoria);
+            }
+
+            if (ultimoTurno !== null && tablero.IdTurno !== ultimoTurno && !tablero.Terminado) {
+                reproducirSonido(sonidoTurno);
+            }
+
+            ultimoTurno = tablero.IdTurno;
+            juegoTerminadoAnterior = tablero.Terminado;
+
+            faseActual = tablero.Fase;
+            misBarcosColocados = tablero.MisBarcosColocados;
+            segundosRestantes = tablero.SegundosRestantes || 0;
+            tamañosBarcos = tablero.TamañosBarcos || [];
+            ultimaVersion = tablero.Version;
+
+            infoSala.innerText = tablero.MensajeSuperior;
+            estadoDiv.innerText = tablero.MensajeInferior;
+            actualizarContador();
+            configurarZonaColocacion();
+
+            const puedeDisparar = tablero.Fase === 'Jugando' && tablero.IdTurno === id && !tablero.Terminado;
+            pintarTablero(miTablero.children, tablero.MiTablero, false, !puedeColocar());
+            pintarTablero(tableroEnemigo.children, tablero.TableroDisparos, true, !puedeDisparar);
+
+            if (puedeColocar() && barcosLocales.length > 0) {
+                pintarBarcosLocales();
+            }
+
+            if (!tablero.Terminado && !puedeDisparar) {
+                iniciarEspera();
+            }
+        }
+
+        function puedeColocar() {
+            return faseActual === 'Colocando' && !misBarcosColocados;
+        }
+
+        function configurarZonaColocacion() {
+            zonaColocacion.classList.toggle('hidden', !puedeColocar());
+            miTablero.classList.toggle('placing', puedeColocar());
+            btnConfirmar.disabled = barcosLocales.length !== tamañosBarcos.length || !puedeColocar();
+
+            if (puedeColocar()) {
+                dibujarPaleta();
+            } else {
+                barcosDisponibles.innerHTML = '';
+            }
+        }
+
+        function dibujarPaleta() {
+            barcosDisponibles.innerHTML = '';
+
+            tamañosBarcos.forEach((tamaño, indice) => {
+                const usado = barcosLocales.some(b => b.Indice === indice);
+                const token = document.createElement('div');
+                token.className = 'ship-token' + (usado ? ' used' : '');
+                token.draggable = !usado;
+                token.innerText = 'Barco ' + tamaño;
+                token.dataset.indice = indice;
+                token.dataset.tamaño = tamaño;
+                token.addEventListener('dragstart', e => {
+                    e.dataTransfer.setData('text/plain', JSON.stringify({
+                        Indice: indice,
+                        Tamaño: tamaño
+                    }));
+                });
+                barcosDisponibles.appendChild(token);
+            });
+        }
+
+        function permitirArrastre(e) {
+            if (puedeColocar()) e.preventDefault();
+        }
+
+        function soltarBarco(e) {
+            e.preventDefault();
+            if (!puedeColocar()) return;
+
+            const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+            if (barcosLocales.some(b => b.Indice === data.Indice)) return;
+
+            const posicion = parseInt(e.target.dataset.position);
+            const fila = Math.floor(posicion / 8);
+            const columna = posicion % 8;
+            const barco = {
+                Indice: data.Indice,
+                Tamaño: data.Tamaño,
+                Fila: fila,
+                Columna: columna,
+                Horizontal: horizontal
+            };
+
+            if (!validarBarcoLocal(barco)) {
+                alert('Ese barco no cabe ahi o choca con otro.');
+                return;
+            }
+
+            barcosLocales.push(barco);
+            configurarZonaColocacion();
+            limpiarVistaPropia();
+            pintarBarcosLocales();
+        }
+
+        function validarBarcoLocal(barco) {
+            const ocupadas = new Set();
+
+            for (const actual of barcosLocales) {
+                for (const pos of posicionesBarco(actual)) {
+                    ocupadas.add(pos);
+                }
+            }
+
+            for (const pos of posicionesBarco(barco)) {
+                const fila = Math.floor(pos / 8);
+                const columna = pos % 8;
+                if (fila < 0 || fila >= 8 || columna < 0 || columna >= 8) return false;
+                if (ocupadas.has(pos)) return false;
+            }
+
+            return true;
+        }
+
+        function posicionesBarco(barco) {
+            const posiciones = [];
+            for (let i = 0; i < barco.Tamaño; i++) {
+                const fila = barco.Fila + (barco.Horizontal ? 0 : i);
+                const columna = barco.Columna + (barco.Horizontal ? i : 0);
+                posiciones.push(fila * 8 + columna);
+            }
+            return posiciones;
+        }
+
+        function limpiarVistaPropia() {
+            for (const celda of miTablero.children) {
+                celda.innerText = '';
+                celda.className = puedeColocar() ? 'cell' : 'cell disabled';
+            }
+        }
+
+        function pintarBarcosLocales() {
+            for (const barco of barcosLocales) {
+                for (const pos of posicionesBarco(barco)) {
+                    const celda = miTablero.children[pos];
+                    celda.innerText = 'B';
+                    celda.classList.add('ship');
+                }
+            }
+        }
+
+        btnRotar.addEventListener('click', () => {
+            horizontal = !horizontal;
+            btnRotar.innerText = 'Rotar: ' + (horizontal ? 'horizontal' : 'vertical');
+        });
+
+        btnLimpiar.addEventListener('click', () => {
+            barcosLocales = [];
+            configurarZonaColocacion();
+            limpiarVistaPropia();
+        });
+
+        btnConfirmar.addEventListener('click', async () => {
+            if (barcosLocales.length !== tamañosBarcos.length) {
+                alert('Coloca todos los barcos antes de confirmar.');
+                return;
+            }
+
+            const response = await fetch('/batalla/colocarBarcos', {
+                method: 'POST',
+                body: JSON.stringify({
+                    Id: localStorage.getItem('IdUsuarioBatalla'),
+                    Barcos: barcosLocales.map(b => ({
+                        Fila: b.Fila,
+                        Columna: b.Columna,
+                        Tamaño: b.Tamaño,
+                        Horizontal: b.Horizontal
+                    }))
+                }),
+                headers: { 'content-type': 'application/json' }
+            });
+
+            if (response.ok) {
+                await dibujarTableros(response);
+            } else {
+                alert('El servidor rechazo la colocacion. Revisa tus barcos.');
+            }
+        });
+
+        function pintarTablero(celdas, datos, esEnemigo, deshabilitar) {
+            for (let i = 0; i < datos.length; i++) {
+                const celda = celdas[i];
+                const valor = datos[i] || '';
+                celda.innerText = valor;
+                celda.className = 'cell';
+
+                if (valor === 'B') celda.classList.add('ship');
+                if (valor === 'X') celda.classList.add('hit');
+                if (valor === 'O') celda.classList.add('miss');
+                if (deshabilitar || valor !== '') celda.classList.add('disabled');
+            }
+
+            if (esEnemigo) {
+                tableroEnemigo.classList.add('enemy');
+            }
+        }
+
+        tableroEnemigo.addEventListener('click', async (e) => {
+            if (!e.target.classList.contains('cell')) return;
+            if (e.target.classList.contains('disabled')) return;
+
+            const posicion = parseInt(e.target.dataset.position);
+            const fila = Math.floor(posicion / 8);
+            const columna = posicion % 8;
+            const id = localStorage.getItem('IdUsuarioBatalla');
+
+            const valorAntes = e.target.innerText;
+
+            const response = await fetch('/batalla/disparar', {
+                method: 'POST',
+                body: JSON.stringify({ Id: id, Fila: fila, Columna: columna }),
+                headers: { 'content-type': 'application/json' }
+            });
+
+            if (response.ok) {
+                await dibujarTableros(response);
+
+                if (e.target.innerText === 'X' && valorAntes !== 'X') {
+                    reproducirSonido(sonidoDisparo);
+                }
+
+                if (e.target.innerText === 'O' && valorAntes !== 'O') {
+                    reproducirSonido(sonidoAgua);
+                }
+            }
+        });
+
+        async function iniciarEspera() {
+            if (esperando) return;
+            esperando = true;
+
+            const id = localStorage.getItem('IdUsuarioBatalla');
+            const response = await fetch('/batalla/esperarTurno?id=' + id + '&version=' + ultimaVersion);
+            esperando = false;
+
+            if (response.ok) {
+                await dibujarTableros(response);
+            }
+        }
+
+        function actualizarContador() {
+            if (reloj) clearInterval(reloj);
+
+            if (faseActual !== 'Colocando') {
+                contadorDiv.innerText = faseActual === 'Jugando' ? 'En juego' : '--';
+                return;
+            }
+
+            contadorDiv.innerText = segundosRestantes + 's';
+            reloj = setInterval(() => {
+                segundosRestantes = Math.max(0, segundosRestantes - 1);
+                contadorDiv.innerText = segundosRestantes + 's';
+                if (segundosRestantes === 0) {
+                    clearInterval(reloj);
+                    iniciarEspera();
+                }
+            }, 1000);
+        }
+
+        btnReiniciar.addEventListener('click', () => {
+            localStorage.removeItem('IdUsuarioBatalla');
+            pantallaJuego.classList.add('hidden');
+            pantallaLogin.classList.remove('hidden');
+            document.getElementById('nombreInput').value = '';
+            ultimaVersion = 0;
+            esperando = false;
+            barcosLocales = [];
+            if (reloj) clearInterval(reloj);
+        });
+    </script>
+</body>
+</html>
+
+
